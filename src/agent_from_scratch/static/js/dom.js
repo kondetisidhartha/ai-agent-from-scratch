@@ -57,6 +57,8 @@ async function send(path, options) {
   throw error;
 }
 
+export const sendJson = (path, body) => send(path, jsonOptions(body));
+
 export async function request(path, options) {
   return (await send(path, options)).json();
 }

@@ -1,0 +1,2 @@
+- Write dates like 2026-03-31.
+- Keep answers short.

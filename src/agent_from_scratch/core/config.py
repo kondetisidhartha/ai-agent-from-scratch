@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     llm_temperature: float = 0
 
     pdf_dir: Path = Path("generated-pdfs")
+    # The only folder the generic agent may work in.
+    workspace_dir: Path = Path("workspace")
 
     @property
     def is_local_llm(self) -> bool:

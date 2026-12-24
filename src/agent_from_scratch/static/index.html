@@ -19,11 +19,12 @@
     <main>
       <div class="tabs" role="navigation" aria-label="Agents">
         <a href="#primitive" aria-current="page">Primitive agent</a>
+        <a href="#generic">Generic agent</a>
       </div>
 
       <header>
-        <h1>Give an agent a task</h1>
-        <p>The model chooses the tools. Python checks and runs them.</p>
+        <h1 id="title">Give an agent a task</h1>
+        <p id="subtitle">The model chooses the tools. Python checks and runs them.</p>
       </header>
 
       <section id="public" hidden>
@@ -41,7 +42,8 @@
       </section>
       <p id="llm-message" class="error" role="alert" hidden></p>
 
-      <form id="agent-form" novalidate>
+      <div id="primitive-panel">
+      <form id="primitive-form" novalidate>
         <label for="request">What should the agent do?</label>
         <input id="request" type="text" maxlength="500" autocomplete="off"
           value="Summarize this text and save the summary as a PDF" />
@@ -61,15 +63,47 @@ Not everything went well. Four new colleagues said it was harder to learn the jo
 The team lead suggests keeping the three days at home. New colleagues would spend their first two months in the office, and the company would pay for better internet connections. The management will decide in June.</textarea>
         <button class="needs-llm" type="submit">Run agent</button>
       </form>
-      <p id="agent-message" class="error" role="alert" hidden></p>
-      <p id="agent-progress" class="progress" role="status" hidden></p>
-
-      <section id="agent-run" aria-labelledby="run-heading" hidden>
-        <h2 id="run-heading">What happened</h2>
+      <p class="error" role="alert" hidden></p>
+      <p class="progress" role="status" hidden></p>
+      <section class="run" aria-labelledby="primitive-heading" hidden>
+        <h2 id="primitive-heading">What happened</h2>
         <p id="example-text" hidden></p>
-        <ol id="steps"></ol>
-        <div id="results"></div>
+        <ol class="steps"></ol>
+        <div class="results"></div>
       </section>
+      </div>
+
+      <div id="generic-panel" hidden>
+      <form id="generic-form" novalidate>
+        <label for="task">What should the agent do?</label>
+        <input id="task" type="text" maxlength="1000" autocomplete="off"
+          value="In tasks.md, change Friday to Monday" />
+        <div class="examples">
+          <span>Try:</span>
+          <button type="button" class="secondary">What is in tasks.md?</button>
+          <button type="button" class="secondary">How many lines does sales.csv have?</button>
+          <button type="button" class="secondary">Remember that Ben is on holiday until 2026-04-10</button>
+          <button type="button" class="secondary">On which days is the team in the office?</button>
+          <button type="button" class="secondary">Turn notes.txt into meeting minutes</button>
+        </div>
+        <button class="needs-llm" type="submit">Run agent</button>
+        <p class="hint">
+          The agent can only change files in its workspace folder. It asks you before it runs a command.
+        </p>
+      </form>
+      <p class="error" role="alert" hidden></p>
+      <p class="progress" role="status" hidden></p>
+      <section class="run" aria-labelledby="generic-heading" hidden>
+        <h2 id="generic-heading">What happened</h2>
+        <ol class="steps"></ol>
+        <div class="results"></div>
+      </section>
+      <section class="workspace" aria-labelledby="files-heading">
+        <h2 id="files-heading">Files in the workspace</h2>
+        <p id="files-message" class="error" role="alert" hidden></p>
+        <div id="files"></div>
+      </section>
+      </div>
 
       <section class="notes" data-tab="#primitive" aria-label="How this works">
         <h2>How this works</h2>
@@ -137,7 +171,79 @@ history.append({"role": "user", "content": describe_result(tool, result, workspa
             <dt>What does built-in tool calling improve?</dt>
             <dd>Tools are described with a schema, and calls arrive in their own field instead of in the text. Many providers can also force the arguments to match the schema. You still have to check whether an action is allowed.</dd>
             <dt>How do you test something that is not predictable?</dt>
-            <dd>The unit tests use a fake model, so they check the Python code. <code>evals/run.py</code> gives the real model 13 requests and counts how often it uses the right tools.</dd>
+            <dd>The unit tests use a fake model, so they check the Python code. <code>evals/primitive.py</code> gives the real model 13 requests and counts how often it uses the right tools.</dd>
+          </dl>
+        </details>
+      </section>
+      <section class="notes" data-tab="#generic" aria-label="How this works" hidden>
+        <h2>How this works</h2>
+        <p>The same loop as the primitive agent, but with built-in tool calling and tools that change real files. This is the basic idea behind coding agents.</p>
+        <details open>
+          <summary>Step by step</summary>
+          <ol>
+            <li><strong>Python prepares the context.</strong> It lists the files and memories, and adds your rules from <code>AGENTS.md</code>.</li>
+            <li><strong>The tools are sent as data.</strong> Pydantic creates a JSON schema for each tool from its Python class.</li>
+            <li><strong>The model calls a tool.</strong> Python checks the arguments and the path.</li>
+            <li><strong>Commands wait for you.</strong> The agent pauses until you allow or refuse. After five minutes without an answer, it counts as no.</li>
+            <li><strong>The result goes back with the ID of its call.</strong> When the model stops calling tools, its text is the final answer.</li>
+            <li><strong>Python compares the files.</strong> The list of changed files comes from the disk, not from the model.</li>
+          </ol>
+        </details>
+        <details>
+          <summary>The key code</summary>
+          <p class="file">generic/loop.py</p>
+          <pre data-source="generic/loop.py"><code># 1. The tools are sent as data next to the messages, not as text in the prompt.
+reply = await llm.ask_with_tools(instructions, history, descriptions)
+history.append(reply)</code></pre>
+          <p class="file">generic/loop.py</p>
+          <pre data-source="generic/loop.py"><code>if not await approvals.wait(approval_id):
+    # A no counts for the whole run, so the model cannot keep asking.
+    tools, descriptions = without_tool(name, tools, descriptions)
+    raise RejectedError("The user did not allow this command. Do not retry it.")</code></pre>
+          <p class="file">generic/loop.py</p>
+          <pre data-source="generic/loop.py"><code># 4. The ID tells the model which call this result belongs to.
+history.append({"role": "tool", "tool_call_id": call["id"], "content": result})</code></pre>
+          <p class="file">generic/files.py</p>
+          <pre data-source="generic/files.py"><code>target = (root / path).resolve()
+if target == root or not target.is_relative_to(root):
+    raise RejectedError(f"'{path}' is not a file in the workspace. Use a path like notes.txt.")</code></pre>
+        </details>
+        <details>
+          <summary>Why it is built this way</summary>
+          <ul>
+            <li><strong>One folder only.</strong> Python follows links and .. first, and then checks where the path really ends.</li>
+            <li><strong>The agent cannot change its own rules.</strong> <code>AGENTS.md</code> and the skills are read-only. Otherwise one bad text could change every later run.</li>
+            <li><strong>File changes need no approval, but commands do.</strong> A tool that writes one file is easy to limit. A command can do almost anything.</li>
+            <li><strong>Skills and memories are loaded only when needed.</strong> A small local model can only read a few pages at once.</li>
+            <li><strong>Numbers are checked.</strong> If an answer contains a number that was in no tool result, the model has to get it with a command.</li>
+          </ul>
+        </details>
+        <details>
+          <summary>What went wrong with a real model</summary>
+          <ul>
+            <li><strong>It guessed what is in a file.</strong> It added up the wrong column of <code>sales.csv</code>, because it had never looked at it. Now it must know a file before it uses it in a command.</li>
+            <li><strong>A strict rule made it worse at first.</strong> When Python only said "read the file first", the model gave up, and the score fell from 7 to 6 of 12. Putting the file's content into the refusal helped.</li>
+            <li><strong>It claimed changes that never happened.</strong> It said it had rewritten a file that was still the same. Python now compares the files and rejects such answers.</li>
+            <li><strong>It used wrong argument names.</strong> It kept sending <code>fp</code> instead of <code>path</code>, even after an example. For tools with one argument, Python now accepts that.</li>
+            <li><strong>My own test was too easy.</strong> It accepted meeting minutes that were pieces of JSON, and later minutes with nothing under the right headings. I only noticed by reading the files, and made the test stricter twice.</li>
+            <li><strong>The result now:</strong> 10 of 12 test tasks end correctly, up from 7. It still fails to add up a column, and it copies the notes under the headings instead of sorting them. A larger model should do better, but I have not tested one.</li>
+          </ul>
+        </details>
+        <details>
+          <summary>Questions and answers</summary>
+          <dl class="qa">
+            <dt>What is built-in tool calling?</dt>
+            <dd>The app sends a list of tools with JSON schemas next to the messages. The model answers with a separate <code>tool_calls</code> field instead of JSON inside its text. In the primitive agent, all of that was only an agreement in the prompt.</dd>
+            <dt>Does it make the arguments safe?</dt>
+            <dd>No. Providers with strict schemas guarantee the shape. This local model still sent wrong argument names, so Pydantic checks every call. A correct shape also says nothing about whether the action is a good idea.</dd>
+            <dt>Why does every tool result need an ID?</dt>
+            <dd>The model can call several tools in one reply. The ID tells it which result belongs to which call.</dd>
+            <dt>What is the difference between a skill and a tool?</dt>
+            <dd>A tool is code that does something. A skill is only text that explains how to do a special task with the tools.</dd>
+            <dt>What is agent memory here?</dt>
+            <dd>Markdown files in the <code>memory</code> folder. The model itself forgets everything after each run. The next run lists the file names, and the model opens one when it needs it.</dd>
+            <dt>Is it safe to let an agent run commands?</dt>
+            <dd>Never completely. This app uses several layers: one folder, your approval, a sandbox without internet, no API key in the environment and a time limit. The sandbox only exists on a Mac. On other systems, your approval is the only protection for commands.</dd>
           </dl>
         </details>
       </section>
@@ -152,6 +258,20 @@ history.append({"role": "user", "content": describe_result(tool, result, workspa
         </div>
         <p class="step-text"></p>
       </li>
+    </template>
+
+    <template id="approval-template">
+      <div class="approval">
+        <button type="button">Allow</button>
+        <button type="button" class="secondary">Refuse</button>
+      </div>
+    </template>
+
+    <template id="file-template">
+      <details>
+        <summary></summary>
+        <pre><code></code></pre>
+      </details>
     </template>
 
     <template id="result-template">

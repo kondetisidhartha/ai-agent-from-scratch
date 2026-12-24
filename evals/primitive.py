@@ -1,6 +1,6 @@
 """Measure how often the real model uses the right tools. Needs a running LLM.
 
-    uv run python evals/run.py
+    uv run python evals/primitive.py
 
 The unit tests check the code with a fake model. This checks the model itself. The tools are
 replaced by quick stand-ins, so only the decisions are measured.
