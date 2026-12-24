@@ -184,9 +184,9 @@ textarea {
 .examples { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 1.2rem; }
 .examples span { color: var(--muted); font-size: 0.9rem; }
 
-#agent-run { margin-top: 2.25rem; }
-#steps { margin: 0 0 1.5rem; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
-#steps li { padding: 0.9rem 0; border-top: 1px solid var(--line); }
+.run { margin-top: 2.25rem; }
+.steps { margin: 0 0 1.5rem; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
+.steps li { padding: 0.9rem 0; border-top: 1px solid var(--line); }
 .step-head { display: flex; align-items: baseline; gap: 0.7rem; }
 .who { width: 4.2rem; flex: none; color: var(--muted); font-size: 0.85rem; }
 .model .who { color: var(--accent); }
@@ -196,10 +196,21 @@ textarea {
 .step-time { color: var(--muted); font-size: 0.87rem; font-variant-numeric: tabular-nums; }
 .step-text { margin: 0.35rem 0 0 4.9rem; color: var(--muted); font-size: 0.94rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .model .step-text { color: var(--text); font: 0.88rem/1.6 ui-monospace, monospace; }
-#results h3 { margin: 0 0 0.6rem; font-size: 1.08rem; }
-#results .text { font-size: 1rem; }
-#results article a { font-weight: 600; overflow-wrap: anywhere; }
+.results h3 { margin: 0 0 0.6rem; font-size: 1.08rem; }
+.results .text { font-size: 1rem; }
+.results article a { font-weight: 600; overflow-wrap: anywhere; }
+
+.approval .who, .approval .step-title { color: var(--accent); }
+.approval .step-text { color: var(--text); font: 0.88rem/1.6 ui-monospace, monospace; }
+div.approval { display: flex; gap: 0.6rem; margin: 0.8rem 0 0 4.9rem; }
+div.approval button { min-height: 2.25rem; font-size: 0.9rem; }
+.steps details { margin-left: 4.9rem; padding: 0.35rem 0 0; border: 0; }
+.steps details .step-text { margin-left: 0; }
+.steps summary { color: var(--accent); font-size: 0.9rem; }
+.workspace { margin-top: 2.25rem; }
+#files details { padding: 0.7rem 0; }
+#files pre { margin: 0.7rem 0 0; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @media (max-width: 30rem) {
-  .step-text { margin-left: 0; }
+  .step-text, div.approval, .steps details { margin-left: 0; }
 }

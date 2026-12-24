@@ -9,5 +9,8 @@ dist/
 # PDFs made by the agent stay on this computer.
 generated-pdfs/
 
+# The generic agent's own copy of samples/workspace.
+/workspace/
+
 # Editor settings.
 .idea/

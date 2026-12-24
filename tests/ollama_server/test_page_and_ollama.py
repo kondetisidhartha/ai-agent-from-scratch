@@ -69,7 +69,7 @@ def test_serves_page_and_its_files(client):
     page = client().get("/")
     assert "AI Agent from Scratch" in page.text
     assert "default-src 'self'" in page.headers["content-security-policy"]
-    for name in ("js/main.js", "js/agent.js", "css/style.css", "icon.svg"):
+    for name in ("js/main.js", "js/generic.js", "css/style.css", "icon.svg"):
         assert client().get(f"/static/{name}").status_code == 200
 
 

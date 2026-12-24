@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .core.errors import AppError
+from .generic.router import router as generic_router
 from .ollama_server.router import ollama
 from .ollama_server.router import router as ollama_router
 from .primitive.router import router as primitive_router
@@ -35,6 +36,7 @@ app = FastAPI(
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.include_router(ollama_router)
 app.include_router(primitive_router)
+app.include_router(generic_router)
 
 
 @app.exception_handler(AppError)

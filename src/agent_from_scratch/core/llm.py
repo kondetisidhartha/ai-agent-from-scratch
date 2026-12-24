@@ -3,7 +3,7 @@
 from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Any
 
 import openai
 from fastapi import Depends
@@ -31,6 +31,25 @@ class LLM:
                 **({} if self.temperature is None else {"temperature": self.temperature}),
             )
         return (completion.choices[0].message.content or "") if completion.choices else ""
+
+    async def ask_with_tools(
+        self, instructions: str, messages: list[dict], tools: list[dict]
+    ) -> dict[str, Any]:
+        """Built-in tool calling. The reply is a message with content, tool_calls, or both."""
+        with explain_llm_errors(self.model):
+            completion = await self.client.chat.completions.create(
+                model=self.model,
+                messages=[{"role": "system", "content": instructions}, *messages],
+                tools=tools,
+                **({} if self.temperature is None else {"temperature": self.temperature}),
+            )
+        if not completion.choices:
+            return {"role": "assistant", "content": ""}
+        message = completion.choices[0].message.model_dump(
+            include={"role", "content", "tool_calls"}
+        )
+        message["content"] = message["content"] or ""
+        return {key: value for key, value in message.items() if value is not None}
 
 
 async def get_llm(settings: SettingsDep) -> AsyncIterator[LLM]:
